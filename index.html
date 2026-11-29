@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Roleta da Poesia</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0b0b10;
+    --panel:#15151d;
+    --line:#2a2a36;
+    --text:#f3efe8;
+    --muted:#9a96a6;
+    --gold:#f6b93b;
+    --gold-2:#ffd978;
+    --red:#e8504a;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;min-height:100%;background:var(--bg);color:var(--text);
+    font-family:"Fredoka",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  body{
+    background:
+      radial-gradient(900px 500px at 50% -10%, rgba(246,185,59,.14), transparent 60%),
+      radial-gradient(700px 500px at 100% 100%, rgba(232,80,74,.10), transparent 60%),
+      var(--bg);
+    min-height:100vh;
+  }
+  .app{max-width:960px;margin:0 auto;padding:28px 18px 48px;display:flex;flex-direction:column;align-items:center;gap:22px}
+  header{text-align:center}
+  h1{margin:0;font-size:clamp(30px,6vw,46px);font-weight:700;letter-spacing:.5px;
+     background:linear-gradient(180deg,var(--gold-2),var(--gold));-webkit-background-clip:text;background-clip:text;color:transparent}
+  header p{margin:6px 0 0;color:var(--muted);font-size:17px}
+
+  .stage{position:relative;width:min(92vw,560px);aspect-ratio:1/1}
+  #wheel{position:absolute;inset:0;width:100%;height:100%;display:block;
+         filter:drop-shadow(0 18px 38px rgba(0,0,0,.65))}
+  .pointer{position:absolute;left:50%;top:-6px;width:46px;height:56px;margin-left:-23px;z-index:3;
+           transform-origin:50% 12%;pointer-events:none;filter:drop-shadow(0 4px 6px rgba(0,0,0,.6))}
+  .spin{
+    position:absolute;left:50%;top:50%;width:21%;aspect-ratio:1/1;transform:translate(-50%,-50%);z-index:4;
+    border-radius:50%;border:4px solid #fff3cf;cursor:pointer;
+    background:radial-gradient(circle at 35% 30%, #ffe39a, var(--gold) 55%, #c98a10);
+    color:#2a1b00;font:700 clamp(13px,3.4vw,20px)/1 "Fredoka",system-ui,sans-serif;letter-spacing:1px;
+    box-shadow:0 6px 18px rgba(0,0,0,.6), inset 0 -6px 10px rgba(0,0,0,.18);
+    transition:transform .12s ease, filter .2s;
+  }
+  .spin:hover:not(:disabled){transform:translate(-50%,-50%) scale(1.06)}
+  .spin:active:not(:disabled){transform:translate(-50%,-50%) scale(.96)}
+  .spin:disabled{filter:grayscale(.7) brightness(.8);cursor:progress}
+  .spin:focus-visible,.btn:focus-visible,.chip:focus-visible,.switch input:focus-visible+span{outline:3px solid #fff;outline-offset:3px}
+
+  .controls{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;align-items:center}
+  .btn{
+    appearance:none;border:1px solid var(--line);background:var(--panel);color:var(--text);
+    padding:10px 16px;border-radius:999px;font:500 16px "Fredoka",system-ui,sans-serif;cursor:pointer;
+    transition:background .15s,border-color .15s,transform .1s;
+  }
+  .btn:hover{background:#1d1d28;border-color:#3b3b4d}
+  .btn:active{transform:scale(.97)}
+  .btn.primary{background:linear-gradient(180deg,var(--gold-2),var(--gold));color:#2a1b00;border-color:transparent;font-weight:600}
+  .btn.primary:hover{filter:brightness(1.06)}
+  .switch{display:inline-flex;align-items:center;gap:10px;cursor:pointer;user-select:none;
+          padding:8px 14px;border:1px solid var(--line);background:var(--panel);border-radius:999px;font-size:16px}
+  .switch input{position:absolute;opacity:0;pointer-events:none}
+  .switch span{width:38px;height:22px;border-radius:99px;background:#3a3a4a;position:relative;transition:background .2s;flex:none}
+  .switch span::after{content:"";position:absolute;left:3px;top:3px;width:16px;height:16px;border-radius:50%;background:#fff;transition:transform .2s}
+  .switch input:checked+span{background:var(--gold)}
+  .switch input:checked+span::after{transform:translateX(16px)}
+
+  .history{width:100%;max-width:760px;background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:16px 18px}
+  .history h2{margin:0 0 12px;font-size:17px;font-weight:500;color:var(--muted);display:flex;justify-content:space-between;gap:10px}
+  .chips{display:flex;gap:10px;overflow-x:auto;padding-bottom:6px;min-height:76px;align-items:center}
+  .chips .empty{color:var(--muted);font-size:15px}
+  .chip{position:relative;flex:none;width:104px;aspect-ratio:16/11;border-radius:12px;overflow:hidden;border:2px solid var(--line);
+        padding:0;background:#000;cursor:pointer}
+  .chip img{width:100%;height:100%;object-fit:cover;display:block}
+  .chip b{position:absolute;left:6px;top:6px;background:var(--gold);color:#2a1b00;font-size:13px;width:22px;height:22px;border-radius:50%;
+          display:grid;place-items:center}
+  .chip:hover{border-color:var(--gold)}
+
+  .remaining{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin-top:-6px}
+  .dot{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-size:14px;font-weight:600;
+       background:#23232f;color:var(--muted);border:1px solid var(--line);transition:all .2s}
+  .dot.on{background:var(--gold);color:#2a1b00;border-color:transparent}
+
+  /* resultado */
+  .overlay{position:fixed;inset:0;background:rgba(4,4,8,.82);display:none;align-items:center;justify-content:center;padding:16px;z-index:50;
+           backdrop-filter:blur(4px)}
+  .overlay.show{display:flex;animation:fade .25s ease}
+  .card{width:min(94vw,720px);background:var(--panel);border:1px solid var(--line);border-radius:24px;overflow:hidden;
+        box-shadow:0 30px 80px rgba(0,0,0,.7),0 0 0 3px rgba(246,185,59,.35);animation:pop .45s cubic-bezier(.2,1.3,.4,1)}
+  .card .photo{background:#000;aspect-ratio:1000/640;position:relative}
+  .card .photo img{width:100%;height:100%;object-fit:contain;display:block}
+  .card .tag{position:absolute;left:14px;top:14px;background:var(--gold);color:#2a1b00;font-weight:700;font-size:18px;
+             padding:6px 16px;border-radius:999px;box-shadow:0 4px 12px rgba(0,0,0,.5)}
+  .card .foot{padding:16px 18px 20px;display:flex;flex-direction:column;gap:12px;align-items:center;text-align:center}
+  .card .note{margin:0;color:var(--gold-2);font-size:16px;min-height:0}
+  .card .foot .row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+  @keyframes fade{from{opacity:0}to{opacity:1}}
+  @keyframes pop{from{transform:scale(.8) translateY(20px);opacity:0}to{transform:none;opacity:1}}
+
+  .hint{color:var(--muted);font-size:14px;text-align:center}
+  .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+  @media (prefers-reduced-motion:reduce){ .card,.overlay.show{animation:none} }
+</style>
+</head>
+<body>
+<main class="app">
+  <header>
+    <h1>🎡 Roleta da Poesia</h1>
+    <p>Gire a roleta e veja qual trecho da poesia aparece!</p>
+  </header>
+
+  <section class="stage" aria-label="Roleta com 8 fotos">
+    <svg class="pointer" id="pointer" viewBox="0 0 46 56" aria-hidden="true">
+      <path d="M23 54 L4 14 A21 21 0 1 1 42 14 Z" fill="#e8504a" stroke="#fff" stroke-width="3" stroke-linejoin="round"/>
+      <circle cx="23" cy="16" r="6" fill="#fff"/>
+    </svg>
+    <canvas id="wheel" width="1000" height="1000" role="img" aria-label="Roleta"></canvas>
+    <button class="spin" id="spin" type="button" aria-label="Girar a roleta">GIRAR</button>
+  </section>
+
+  <div class="remaining" id="remaining" aria-label="Fotos na roleta"></div>
+
+  <div class="controls">
+    <label class="switch"><input type="checkbox" id="norepeat"><span></span>Não repetir fotos</label>
+    <button class="btn" id="reset" type="button">↺ Reiniciar</button>
+  </div>
+
+  <section class="history" aria-label="Histórico de sorteios">
+    <h2><span>Últimas fotos sorteadas</span><span id="count">0 giros</span></h2>
+    <div class="chips" id="chips"><span class="empty">Nada sorteado ainda. Bora girar!</span></div>
+  </section>
+
+  <p class="hint">Dica: toque em GIRAR ou aperte a barra de espaço.</p>
+  <div class="sr" aria-live="polite" id="live"></div>
+</main>
+
+<div class="overlay" id="overlay" role="dialog" aria-modal="true" aria-labelledby="resTitle">
+  <div class="card">
+    <div class="photo"><img id="resImg" alt=""><span class="tag" id="resTitle">Foto 1</span></div>
+    <div class="foot">
+      <p class="note" id="resNote"></p>
+      <div class="row">
+        <button class="btn primary" id="again" type="button">Girar de novo</button>
+        <button class="btn" id="close" type="button">Fechar</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  const PHOTOS = [
+    {n:1, src:"img/foto1.jpg", fx:.55},
+    {n:2, src:"img/foto2.jpg", fx:.35},
+    {n:3, src:"img/foto3.jpg", fx:.62},
+    {n:4, src:"img/foto4.jpg", fx:.5},
+    {n:5, src:"img/foto5.jpg", fx:.5},
+    {n:6, src:"img/foto6.jpg", fx:.42},
+    {n:7, src:"img/foto7.jpg", fx:.55},
+    {n:8, src:"img/foto8.jpg", fx:.5}
+  ];
+  const TAU = Math.PI*2;
+  const $ = id => document.getElementById(id);
+  const canvas = $("wheel"), ctx = canvas.getContext("2d");
+  const spinBtn = $("spin"), pointer = $("pointer");
+  const reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  let active = PHOTOS.map((_,i)=>i);   // índices na roleta
+  let history = [];
+  let rot = 0, spinning = false, kick = 0, bulbPhase = 0;
+  let size = 1000;
+
+  PHOTOS.forEach(p => { p.img = new Image(); p.img.onload = draw; p.img.src = p.src; });
+
+  /* ---------- tamanho nítido (DPR) ---------- */
+  function resize(){
+    const r = canvas.getBoundingClientRect();
+    const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+    size = Math.max(300, Math.round(r.width * dpr));
+    canvas.width = size; canvas.height = size;
+    draw();
+  }
+  window.addEventListener("resize", resize);
+
+  /* ---------- desenho ---------- */
+  function draw(){
+    const W = size, c = W/2;
+    const ring = W*0.05;
+    const R = c - ring - 2;
+    ctx.clearRect(0,0,W,W);
+    ctx.save(); ctx.translate(c,c);
+
+    // aro externo
+    const g = ctx.createRadialGradient(0,0,R, 0,0,c);
+    g.addColorStop(0,"#b57a0d"); g.addColorStop(.5,"#f6b93b"); g.addColorStop(1,"#8a5a05");
+    ctx.beginPath(); ctx.arc(0,0,c-2,0,TAU); ctx.fillStyle = g; ctx.fill();
+    ctx.lineWidth = 3; ctx.strokeStyle = "#fff3cf"; ctx.stroke();
+
+    // lâmpadas
+    const nb = 24;
+    for(let i=0;i<nb;i++){
+      const a = i/nb*TAU, rr = R + ring/2 + 1;
+      const on = spinning ? ((i + Math.floor(bulbPhase)) % 2 === 0) : (i % 2 === 0);
+      ctx.beginPath(); ctx.arc(Math.cos(a)*rr, Math.sin(a)*rr, ring*0.22, 0, TAU);
+      ctx.fillStyle = on ? "#fffbe8" : "#7a4f05";
+      if(on){ ctx.shadowColor = "#fff2b0"; ctx.shadowBlur = ring*0.8; }
+      ctx.fill(); ctx.shadowBlur = 0;
+    }
+
+    // fundo do disco
+    ctx.beginPath(); ctx.arc(0,0,R,0,TAU); ctx.fillStyle = "#000"; ctx.fill();
+
+    const N = active.length;
+    const step = TAU / N;
+    for(let k=0;k<N;k++){
+      const p = PHOTOS[active[k]];
+      const a0 = rot + k*step - Math.PI/2, a1 = a0 + step, mid = (a0+a1)/2;
+
+      ctx.save();
+      ctx.beginPath(); ctx.moveTo(0,0); ctx.arc(0,0,R,a0,a1); ctx.closePath(); ctx.clip();
+      ctx.rotate(mid + Math.PI/2);
+      const half = Math.min(step/2, Math.PI/2);
+      const rw = Math.max(2*R*Math.sin(half), R*0.5), rh = R*1.06, cy = -R*0.5;
+      const im = p.img;
+      if(im.complete && im.naturalWidth){
+        const s = Math.max(rw/im.naturalWidth, rh/im.naturalHeight);
+        const dw = im.naturalWidth*s, dh = im.naturalHeight*s;
+        const dx = -rw/2 - (dw-rw)*p.fx;
+        const dy = cy - rh/2 - (dh-rh)*0.25;
+        ctx.drawImage(im, dx, dy, dw, dh);
+      } else {
+        ctx.fillStyle = "#222"; ctx.fillRect(-rw/2, cy-rh/2, rw, rh);
+      }
+      // escurece levemente a borda externa p/ contraste do número
+      const sh = ctx.createLinearGradient(0,-R,0,-R*0.7);
+      sh.addColorStop(0,"rgba(0,0,0,.45)"); sh.addColorStop(1,"rgba(0,0,0,0)");
+      ctx.fillStyle = sh; ctx.fillRect(-R,-R,2*R,R*0.3);
+      ctx.restore();
+
+      // divisória
+      if(N>1){
+        ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(Math.cos(a0)*R, Math.sin(a0)*R);
+        ctx.lineWidth = Math.max(3, W*0.006); ctx.strokeStyle = "#fff3cf"; ctx.stroke();
+      }
+
+      // número (sempre em pé)
+      const br = R*0.86, bx = Math.cos(mid)*br, by = Math.sin(mid)*br, rad = W*0.034;
+      ctx.beginPath(); ctx.arc(bx,by,rad,0,TAU);
+      ctx.fillStyle = "#f6b93b"; ctx.fill();
+      ctx.lineWidth = Math.max(2, W*0.004); ctx.strokeStyle = "#fff"; ctx.stroke();
+      ctx.fillStyle = "#2a1b00"; ctx.font = "700 " + Math.round(rad*1.2) + "px Fredoka, system-ui, sans-serif";
+      ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText(String(p.n), bx, by + rad*0.06);
+    }
+
+    // contorno interno do disco
+    ctx.beginPath(); ctx.arc(0,0,R,0,TAU);
+    ctx.lineWidth = Math.max(4, W*0.008); ctx.strokeStyle = "#fff3cf"; ctx.stroke();
+
+    // miolo (atrás do botão)
+    ctx.beginPath(); ctx.arc(0,0,W*0.12,0,TAU); ctx.fillStyle = "#1b1305"; ctx.fill();
+    ctx.restore();
+  }
+
+  /* ---------- giro ---------- */
+  const easeOut = t => 1 - Math.pow(1-t, 4);
+  function spin(){
+    if(spinning) return;
+    closeModal();
+    const N = active.length, step = TAU/N;
+    const win = Math.floor(Math.random()*N);
+    const off = step * (0.15 + Math.random()*0.7);
+    const base = -(win*step + off);
+    const turns = reduce ? 1 : 5 + Math.floor(Math.random()*3);
+    const start = rot;
+    const target = base + TAU*Math.ceil((start + turns*TAU - base)/TAU);
+    const dur = reduce ? 1200 : 5200 + Math.random()*900;
+    const t0 = performance.now();
+    let lastSlice = Math.floor(mod(-start, TAU)/step);
+    spinning = true; spinBtn.disabled = true; setControls(true);
+
+    function frame(now){
+      const t = Math.min(1, (now - t0)/dur);
+      rot = start + (target - start)*easeOut(t);
+      const sl = Math.floor(mod(-rot, TAU)/step);
+      if(sl !== lastSlice){ lastSlice = sl; kick = 1; }
+      bulbPhase = now/90;
+      kick *= 0.86;
+      pointer.style.transform = "rotate(" + (-kick*16) + "deg)";
+      draw();
+      if(t < 1) requestAnimationFrame(frame); else finish(win);
+    }
+    requestAnimationFrame(frame);
+  }
+  function mod(a,n){ return ((a % n) + n) % n; }
+
+  function finish(winPos){
+    spinning = false; spinBtn.disabled = false; setControls(false);
+    pointer.style.transform = "";
+    const idx = active[winPos], p = PHOTOS[idx];
+    history.unshift(idx);
+    let note = "";
+    if($("norepeat").checked){
+      active.splice(winPos,1);
+      if(active.length === 0){
+        active = PHOTOS.map((_,i)=>i);
+        note = "🎉 Todas as fotos já saíram! A roleta foi reiniciada.";
+      } else {
+        note = "Restam " + active.length + " foto" + (active.length>1?"s":"") + " na roleta.";
+      }
+    }
+    draw(); renderHistory(); renderRemaining();
+    openModal(idx, note);
+    $("live").textContent = "Saiu a foto " + p.n;
+  }
+  function setControls(dis){
+    ["norepeat","reset"].forEach(id => $(id).disabled = dis);
+  }
+
+  /* ---------- resultado ---------- */
+  let lastFocus = null;
+  function openModal(idx, note){
+    const p = PHOTOS[idx];
+    $("resImg").src = p.src; $("resImg").alt = "Foto " + p.n;
+    $("resTitle").textContent = "Foto " + p.n;
+    $("resNote").textContent = note || "";
+    lastFocus = document.activeElement;
+    $("overlay").classList.add("show");
+    $("again").focus();
+  }
+  function closeModal(){
+    if(!$("overlay").classList.contains("show")) return;
+    $("overlay").classList.remove("show");
+    if(lastFocus && lastFocus.focus) lastFocus.focus();
+  }
+  $("close").addEventListener("click", closeModal);
+  $("again").addEventListener("click", () => { closeModal(); setTimeout(spin, 60); });
+  $("overlay").addEventListener("click", e => { if(e.target === $("overlay")) closeModal(); });
+
+  /* ---------- histórico ---------- */
+  function renderHistory(){
+    const box = $("chips");
+    $("count").textContent = history.length + (history.length === 1 ? " giro" : " giros");
+    if(!history.length){ box.innerHTML = '<span class="empty">Nada sorteado ainda. Bora girar!</span>'; return; }
+    box.innerHTML = "";
+    history.slice(0,12).forEach(idx => {
+      const p = PHOTOS[idx];
+      const b = document.createElement("button");
+      b.className = "chip"; b.type = "button"; b.setAttribute("aria-label","Ver foto " + p.n);
+      b.innerHTML = '<img alt="" src="' + p.src + '"><b>' + p.n + '</b>';
+      b.addEventListener("click", () => { if(!spinning) openModal(idx, ""); });
+      box.appendChild(b);
+    });
+  }
+  function renderRemaining(){
+    const box = $("remaining");
+    box.innerHTML = "";
+    PHOTOS.forEach((p,i) => {
+      const d = document.createElement("div");
+      d.className = "dot" + (active.includes(i) ? " on" : ""); d.textContent = p.n;
+      box.appendChild(d);
+    });
+  }
+
+  /* ---------- eventos ---------- */
+  spinBtn.addEventListener("click", spin);
+  document.addEventListener("keydown", e => {
+    if(e.key === "Escape") closeModal();
+    if((e.code === "Space") && e.target === document.body){ e.preventDefault(); spin(); }
+  });
+  $("reset").addEventListener("click", () => {
+    if(spinning) return;
+    active = PHOTOS.map((_,i)=>i); history = []; rot = 0;
+    draw(); renderHistory(); renderRemaining();
+  });
+  $("norepeat").addEventListener("change", () => {
+    if(!$("norepeat").checked){ active = PHOTOS.map((_,i)=>i); draw(); renderRemaining(); }
+  });
+
+  renderRemaining();
+  resize();
+  if(document.fonts && document.fonts.ready) document.fonts.ready.then(draw);
+})();
+</script>
+</body>
+</html>
